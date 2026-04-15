@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
-from langchain_anthropic import ChatAnthropic
+from langchain_groq import ChatGroq
 from dotenv import load_dotenv
 import os
 
@@ -12,7 +12,7 @@ load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), '..', '.env'))
 
 app = FastAPI(
     title="Sentiment Analysis API",
-    description="Analyze text sentiment using LangChain + Claude",
+    description="Analyze text sentiment using LangChain + Groq (free)",
     version="1.0.0"
 )
 
@@ -54,16 +54,16 @@ The JSON must follow this exact schema:
 Rules:
 - "sentiment" must be exactly one of: positive, negative, neutral
 - "confidence" must be exactly one of: high, medium, low
-- "key_phrases" should list 1–3 words or short phrases that drove the classification
+- "key_phrases" should list 1-3 words or short phrases that drove the classification
 - Do NOT wrap the JSON in backticks or any other formatting
 """
 
 HUMAN_PROMPT = "Analyze the sentiment of this text:\n\n{text}"
 
 def build_chain():
-    llm = ChatAnthropic(
-        model="claude-sonnet-4-20250514",
-        api_key=os.environ.get("ANTHROPIC_API_KEY"),
+    llm = ChatGroq(
+        model="llama-3.1-8b-instant",
+        api_key=os.environ.get("GROQ_API_KEY"),
         temperature=0,
         max_tokens=512,
     )
