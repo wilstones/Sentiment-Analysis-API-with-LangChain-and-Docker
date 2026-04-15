@@ -2,7 +2,7 @@
 
 A production-ready REST API that analyzes the **sentiment** of any text — returning a label (*positive*, *negative*, or *neutral*), a confidence score, a plain-English explanation, and the key phrases that drove the classification.
 
-Built with **FastAPI**, **LangChain**, and **Claude (Anthropic)**, packaged with **Docker**, and tracked with **Git**.
+Built with **FastAPI**, **LangChain**, and **Groq (free)**, packaged with **Docker**, and tracked with **Git**.
 
 ---
 
@@ -18,7 +18,7 @@ User Request (POST /analyze-sentiment)
   LangChain Chain
   ┌─────────────────────────────────────┐
   │  ChatPromptTemplate                 │
-  │     └─► ChatAnthropic (claude)      │
+  │     └─► ChatGroq (llama-3.1-8b)    │
   │             └─► JsonOutputParser    │
   └─────────────────────────────────────┘
         │
@@ -29,36 +29,89 @@ User Request (POST /analyze-sentiment)
 
 ---
 
-## 🚀 Quick Start
+## 🪟 Windows Quick Start
 
-### Option A — Docker (recommended)
+### Prerequisites
 
-```bash
-# 1. Clone the repo
+Install these before you begin:
+
+| Tool | Download | Notes |
+|---|---|---|
+| Python 3.11+ | https://www.python.org/downloads/ | ✅ Check **"Add Python to PATH"** |
+| Git | https://git-scm.com/download/win | Use default options |
+| Docker Desktop | https://www.docker.com/products/docker-desktop/ | Optional — only needed for Docker option |
+
+---
+
+### Get a Free API Key (required)
+
+1. Go to **https://console.groq.com**
+2. Sign up for a free account (no credit card needed)
+3. Click **API Keys** → **Create API Key**
+4. Copy the key — it starts with `gsk_`
+
+---
+
+### Option A — One-click scripts (easiest)
+
+```
+1. Download or clone this repo
+2. Double-click setup.bat
+3. Edit .env and set:  GROQ_API_KEY=gsk_your-key-here
+4. Double-click run.bat
+```
+
+Or with PowerShell:
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+.\start.ps1
+```
+
+---
+
+### Option B — Docker Desktop (recommended)
+
+```cmd
 git clone https://github.com/YOUR_USERNAME/sentiment-api.git
 cd sentiment-api
 
-# 2. Add your API key
-cp .env.example .env
-# Edit .env and set ANTHROPIC_API_KEY=sk-ant-...
+copy .env.example .env
+notepad .env
+REM Set GROQ_API_KEY=gsk_your-key-here
 
-# 3. Build & run
 docker compose up --build
-
-# API is now live at http://localhost:8000
 ```
 
-### Option B — Local Python
+API will be live at http://localhost:8000
 
-```bash
+---
+
+### Option C — Manual Command Prompt
+
+```cmd
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+.venv\Scripts\activate
+
 pip install -r requirements.txt
 
-export ANTHROPIC_API_KEY=sk-ant-...
+set GROQ_API_KEY=gsk_your-key-here
 
 uvicorn app.main:app --reload --port 8000
 ```
+
+---
+
+## 🔑 Environment Variables
+
+Create a `.env` file in the project root (copy from `.env.example`):
+
+```
+GROQ_API_KEY=gsk_your-key-here
+```
+
+Get a free key at [console.groq.com](https://console.groq.com) — no credit card required.
+
+> ⚠️ Never commit `.env` to Git — it is already listed in `.gitignore`.
 
 ---
 
@@ -66,9 +119,7 @@ uvicorn app.main:app --reload --port 8000
 
 ### `POST /analyze-sentiment`
 
-Analyze the sentiment of a piece of text.
-
-**Request body**
+**Request**
 ```json
 { "text": "I absolutely love this product!" }
 ```
@@ -90,35 +141,30 @@ Analyze the sentiment of a piece of text.
 | `explanation` | string | 1-2 sentence reasoning |
 | `key_phrases` | string[] | 1-3 phrases driving the classification |
 
----
-
 ### `GET /health`
-
-Returns `{"status": "ok"}` — used by Docker's `HEALTHCHECK`.
+Returns `{"status": "ok"}` — used by Docker's HEALTHCHECK.
 
 ### `GET /docs`
-
-Interactive Swagger UI — open in your browser to explore and test the API.
+Interactive Swagger UI — open in your browser to test without writing any code.
 
 ---
 
-## 🧪 Sample Requests
+## 🧪 Testing on Windows
 
-```bash
-# Positive
-curl -s -X POST http://localhost:8000/analyze-sentiment \
-  -H "Content-Type: application/json" \
-  -d '{"text": "I love this! Best purchase I have ever made."}' | python -m json.tool
+**Browser (easiest):** Open http://localhost:8000/docs
 
-# Negative
-curl -s -X POST http://localhost:8000/analyze-sentiment \
-  -H "Content-Type: application/json" \
-  -d '{"text": "Terrible experience. Would not recommend to anyone."}' | python -m json.tool
+**PowerShell:**
+```powershell
+Invoke-RestMethod -Uri "http://localhost:8000/analyze-sentiment" `
+  -Method POST -ContentType "application/json" `
+  -Body '{"text": "I love this product!"}'
+```
 
-# Neutral
-curl -s -X POST http://localhost:8000/analyze-sentiment \
-  -H "Content-Type: application/json" \
-  -d '{"text": "The package arrived on Tuesday."}' | python -m json.tool
+**Command Prompt:**
+```cmd
+curl -X POST http://localhost:8000/analyze-sentiment ^
+  -H "Content-Type: application/json" ^
+  -d "{\"text\": \"I love this product!\"}"
 ```
 
 ---
@@ -130,9 +176,12 @@ sentiment-api/
 ├── app/
 │   └── main.py            # FastAPI app + LangChain chain
 ├── Dockerfile             # Multi-stage Docker build
-├── docker-compose.yml     # One-command local deployment
+├── docker-compose.yml     # One-command Docker deployment
 ├── requirements.txt       # Python dependencies
-├── .env.example           # Environment variable template
+├── setup.bat              # Windows: first-time setup
+├── run.bat                # Windows: start the server
+├── start.ps1              # Windows: PowerShell all-in-one
+├── .env.example           # API key template
 ├── .gitignore
 └── README.md
 ```
@@ -141,32 +190,46 @@ sentiment-api/
 
 ## 🐳 Docker Details
 
-The `Dockerfile` uses a **two-stage build**:
+The `Dockerfile` uses a two-stage build: a **builder** stage installs all Python packages, and a **runtime** stage copies only the app and packages, running as a **non-root user**. A `HEALTHCHECK` is included for orchestrators.
 
-1. **Builder stage** — installs all Python packages into `/install`
-2. **Runtime stage** — copies only the installed packages + app source, runs as a **non-root user** for security
+```cmd
+REM Build and start
+docker compose up --build
 
-A `HEALTHCHECK` is configured so Docker and orchestrators (Kubernetes, ECS, etc.) know when the container is ready.
+REM Stop
+docker compose down
+
+REM View logs
+docker compose logs
+
+REM Restart without rebuilding
+docker compose up
+```
 
 ---
 
-## 🔑 Environment Variables
+## ⚠️ Common Windows Issues
 
-| Variable | Required | Description |
-|---|---|---|
-| `ANTHROPIC_API_KEY` | ✅ | Your Anthropic API key (`sk-ant-...`) |
-
-Get a key at [console.anthropic.com](https://console.anthropic.com).
+| Problem | Fix |
+|---|---|
+| `python` not recognized | Reinstall Python and check "Add Python to PATH" |
+| `uvicorn` not found | Activate venv first: `.venv\Scripts\activate` |
+| PowerShell script blocked | Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` |
+| Port 8000 in use | Change port: `uvicorn app.main:app --port 8001` |
+| Docker not starting | Open Docker Desktop and wait for the whale icon in the taskbar |
+| `.env` file not found | Make sure the file is named `.env` not `env` — rename with: `rename env .env` |
+| API key invalid | Make sure `.env` contains `GROQ_API_KEY=gsk_...` with no spaces or quotes |
 
 ---
 
-## 📝 Git Commit History (suggested workflow)
+## 📝 Suggested Git Commits
 
 ```
 feat: initial project scaffold (FastAPI + requirements)
-feat: add LangChain sentiment chain with Claude
+feat: add LangChain sentiment chain with Groq
 feat: add Dockerfile and docker-compose
-docs: add README and .env.example
+feat: add Windows setup scripts
+docs: add README with setup guide
 ```
 
 ---
@@ -174,4 +237,3 @@ docs: add README and .env.example
 ## 📄 License
 
 MIT
-"# Sentiment-Analysis-API-with-LangChain-and-Docker" 
